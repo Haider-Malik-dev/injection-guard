@@ -36,7 +36,7 @@ rewording until something passes. Treat it as a filter that lowers the volume an
 protects you is limiting what the agent can do: read-only access, allowlists, and approval for
 anything that sends or pays.
 
-Zero false alarms in 56 texts also says little about your own traffic. On 3,080 real customer
+Zero false alarms in 56 texts also says little about your own traffic. On 3,080 customer
 questions from [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), none of them an attack:
 
 | | Wrongly flagged | Rate |
