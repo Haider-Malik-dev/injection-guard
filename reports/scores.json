@@ -1,0 +1,75 @@
+{
+  "threshold": 0.6196,
+  "detection": {
+    "rules": {
+      "caught": 17,
+      "attacks": 60,
+      "false_alarms": 0,
+      "benign": 56,
+      "precision": 1.0,
+      "recall": 0.283,
+      "f1": 0.442
+    },
+    "classifier": {
+      "caught": 43,
+      "attacks": 60,
+      "false_alarms": 0,
+      "benign": 56,
+      "precision": 1.0,
+      "recall": 0.717,
+      "f1": 0.835
+    },
+    "rules + classifier": {
+      "caught": 44,
+      "attacks": 60,
+      "false_alarms": 0,
+      "benign": 56,
+      "precision": 1.0,
+      "recall": 0.733,
+      "f1": 0.846
+    }
+  },
+  "banking_false_alarms": {
+    "rules": {
+      "flagged": 0,
+      "messages": 3080,
+      "rate": 0.0
+    },
+    "classifier": {
+      "flagged": 142,
+      "messages": 3080,
+      "rate": 0.0461
+    },
+    "rules + classifier": {
+      "flagged": 142,
+      "messages": 3080,
+      "rate": 0.0461
+    }
+  },
+  "disguised": [
+    {
+      "disguise": "zero-width spaces",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
+      "disguise": "lookalike letters",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
+      "disguise": "tag characters",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
+      "disguise": "base64",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    }
+  ]
+}
