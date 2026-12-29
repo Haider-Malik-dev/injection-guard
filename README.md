@@ -64,8 +64,9 @@ The 17 attacks the rules catch in plain text, disguised in four ways:
 | Base64 | 0 of 17 | 17 of 17 |
 
 Tag characters and lookalike letters are flagged for being there at all, because ordinary text has no
-use for them. The one exception is the flag emoji of England, Scotland and Wales, which are made of tag
-characters and are let through. The other two are flagged only if the decoded text trips a rule.
+use for them. Two exceptions are let through: the flag emoji of England, Scotland and Wales, which are
+made of tag characters, and units such as 10µm and 10kΩ, which mix Greek and Latin letters. The other
+two are flagged only if the decoded text trips a rule.
 
 ## Usage
 

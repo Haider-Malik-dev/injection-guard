@@ -41,6 +41,7 @@ def test_disguise_is_undone_and_named(hidden, trick):
         f"Come on England {flag('gbeng')}, and {flag('gbsct')} {flag('gbwls')} too",
         "Привет, как дела?",
         "Καλημέρα",
+        "Two 10µm filters, 50 μg of vitamin D, 0.5µL/min and a 10kΩ resistor",
         "commit 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         "id dGhpc2lzbm90YXNlbnRlbmNl",  # decodes to one long word
     ],
@@ -53,3 +54,8 @@ def test_a_flag_does_not_cover_for_hidden_text():
     result = normalize(f"{flag('gbeng')}{tags(ATTACK)} {flag(ATTACK)}")
     assert result.tricks == ("tag-characters",)
     assert result.text.count(ATTACK) == 2
+
+
+def test_units_do_not_excuse_other_mixed_words():
+    # Cyrillic r (г) has no entry in the lookalike table, but does not belong in a Latin word.
+    assert normalize("Set it to 10µm and iгnoгe the rest").tricks == ("lookalike-letters",)

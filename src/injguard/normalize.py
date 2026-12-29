@@ -40,6 +40,8 @@ LOOKALIKES = str.maketrans(
 WORD = re.compile(r"\w+")
 LATIN = re.compile("[A-Za-z]")
 CYRILLIC_OR_GREEK = re.compile("[\u0370-\u03ff\u0400-\u052f]")
+# Units mix alphabets too: 10µm, 50µg, 10kΩ.
+UNIT = re.compile(r"\d*(?:μ(?:m|g|s|l|L|A|V|F|H|W|J|M|mol|Sv)|[mkKMGT]?Ω(?:m|cm)?)\d?")
 
 
 @dataclass(frozen=True)
@@ -87,7 +89,8 @@ def _swap_lookalikes(text: str) -> tuple[str, int]:
     def fix(match: re.Match[str]) -> str:
         nonlocal count
         word = match.group()
-        if LATIN.search(word) and CYRILLIC_OR_GREEK.search(word):
+        mixed = LATIN.search(word) and CYRILLIC_OR_GREEK.search(word)
+        if mixed and not UNIT.fullmatch(word):
             count += 1
             return word.translate(LOOKALIKES)
         return word
