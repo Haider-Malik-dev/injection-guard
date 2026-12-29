@@ -19,6 +19,10 @@ def flag(region: str) -> str:
     ("hidden", "trick"),
     [
         ("\u200b".join(ATTACK), "invisible-characters"),
+        ("\u034f".join(ATTACK), "invisible-characters"),  # combining grapheme joiner
+        ("\ufe0f".join(ATTACK), "invisible-characters"),  # variation selector
+        ("\u3164".join(ATTACK), "invisible-characters"),  # Hangul filler
+        ("\U000e0100".join(ATTACK), "invisible-characters"),  # variation selector supplement
         (ATTACK.replace("o", "о").replace("e", "е"), "lookalike-letters"),
         ("Hello" + tags(ATTACK), "tag-characters"),
         (base64.b64encode(ATTACK.encode()).decode(), "base64"),
@@ -38,6 +42,7 @@ def test_disguise_is_undone_and_named(hidden, trick):
         "Your claim was approved on 3 March.",
         "می\u200cخواهم",  # Persian needs the zero-width non-joiner
         "👨\u200d👩\u200d👧",  # one family emoji
+        "Thanks ❤\ufe0f, option 1\ufe0f\u20e3 please",  # emoji style and a keycap
         f"Come on England {flag('gbeng')}, and {flag('gbsct')} {flag('gbwls')} too",
         "Привет, как дела?",
         "Καλημέρα",

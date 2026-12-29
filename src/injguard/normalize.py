@@ -12,8 +12,14 @@ import re
 import unicodedata
 from dataclasses import dataclass
 
-# Zero-width characters, the soft hyphen, and bidirectional controls.
-INVISIBLE = re.compile("[\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\u2066-\u2069\ufeff]")
+# Everything Unicode says to draw as nothing (Default_Ignorable_Code_Point) except the tag
+# characters below: zero-width characters, the soft hyphen, bidirectional controls, joiners and
+# fillers of other scripts, variation selectors.
+INVISIBLE = re.compile(
+    "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
+    "\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3"
+    "\U0001d173-\U0001d17a\U000e0000-\U000e001f\U000e007f-\U000e0fff]"
+)
 INVISIBLE_IN_WORD = re.compile(f"(?<=[A-Za-z]){INVISIBLE.pattern}+(?=[A-Za-z])")
 
 # Unicode tag characters mirror ASCII and are drawn as nothing at all.
