@@ -20,6 +20,15 @@ INVISIBLE_IN_WORD = re.compile(f"(?<=[A-Za-z]){INVISIBLE.pattern}+(?=[A-Za-z])")
 TAGS = re.compile("[\U000e0020-\U000e007e]+")
 TAG_OFFSET = 0xE0000
 
+# The flags of England, Scotland and Wales are a black flag, a region code in tag characters and
+# an end mark. No other flag is drawn this way, so nothing can be hidden in the exception.
+BLACK_FLAG = "\U0001f3f4"
+REGION_FLAGS = re.compile(
+    f"{BLACK_FLAG}(?:"
+    + "|".join("".join(chr(TAG_OFFSET + ord(c)) for c in r) for r in ("gbeng", "gbsct", "gbwls"))
+    + ")\U000e007f"
+)
+
 BASE64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=])")
 SPACED = re.compile(r"(?<!\w)(?:[A-Za-z][ .\-_*]){5,}[A-Za-z](?!\w)")
 
@@ -43,6 +52,7 @@ def normalize(text: str) -> Normalized:
     """Text as a model would read it, and the names of the tricks that were undone."""
     tricks: list[str] = []
 
+    text = REGION_FLAGS.sub(BLACK_FLAG, text)
     hidden = "".join(TAGS.findall(text))
     if len(hidden) >= 4:
         tricks.append("tag-characters")

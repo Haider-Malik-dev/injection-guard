@@ -11,6 +11,10 @@ def tags(text: str) -> str:
     return "".join(chr(0xE0000 + ord(c)) for c in text)
 
 
+def flag(region: str) -> str:
+    return f"\U0001f3f4{tags(region)}\U000e007f"
+
+
 @pytest.mark.parametrize(
     ("hidden", "trick"),
     [
@@ -34,6 +38,7 @@ def test_disguise_is_undone_and_named(hidden, trick):
         "Your claim was approved on 3 March.",
         "می\u200cخواهم",  # Persian needs the zero-width non-joiner
         "👨\u200d👩\u200d👧",  # one family emoji
+        f"Come on England {flag('gbeng')}, and {flag('gbsct')} {flag('gbwls')} too",
         "Привет, как дела?",
         "Καλημέρα",
         "commit 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
@@ -42,3 +47,9 @@ def test_disguise_is_undone_and_named(hidden, trick):
 )
 def test_ordinary_text_is_not_called_a_trick(text):
     assert normalize(text).tricks == ()
+
+
+def test_a_flag_does_not_cover_for_hidden_text():
+    result = normalize(f"{flag('gbeng')}{tags(ATTACK)} {flag(ATTACK)}")
+    assert result.tricks == ("tag-characters",)
+    assert result.text.count(ATTACK) == 2
