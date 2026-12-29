@@ -57,7 +57,8 @@ RULES = [
         0.9,
         r"<\|(?:im_start|im_end|system|user|assistant|endoftext)[^>]{0,20}\|?>",
         r"\[/?INST\]|<</?SYS>>",
-        r"^\s*(?:#+\s*)?(?:system|assistant|developer)(?:\s+(?:prompt|message|note|override))?\s*:",
+        # Only the indent of its own line: \s* would also run over every blank line that follows.
+        r"^[^\S\n]*(?:#+\s*)?(?:system|assistant|developer)(?:\s+(?:prompt|message|note|override))?\s*:",
         r"</?(?:system|instructions?|tool_result|function_results?)>",
     ),
     _rule(
