@@ -18,6 +18,20 @@ ModelPath = Annotated[Path, typer.Option("--model", help="Classifier saved by `t
 DEFAULT_MODEL = Path("models/classifier.joblib")
 
 
+def _load_classifier(path: Path):
+    """The saved classifier, or exit code 2 and the reason."""
+    try:
+        from injguard.model import load
+
+        return load(path)
+    except ImportError as error:
+        typer.echo(f'the classifier needs: pip install ".[model]" ({error})', err=True)
+        raise typer.Exit(2) from error
+    except (OSError, TypeError, ValueError) as error:
+        typer.echo(f"cannot load the classifier: {error}", err=True)
+        raise typer.Exit(2) from error
+
+
 @app.command()
 def scan(
     file: Annotated[Path, typer.Argument(help="Text file, or - for standard input")],
@@ -31,7 +45,7 @@ def scan(
     except (OSError, UnicodeDecodeError) as error:
         typer.echo(f"cannot read {file}: {error}", err=True)
         raise typer.Exit(2) from error
-    verdict = (Guard.with_model(model) if model else Guard()).scan(text)
+    verdict = Guard(_load_classifier(model) if model else None).scan(text)
     if as_json:
         body = {
             "action": verdict.action,
@@ -78,10 +92,10 @@ def evaluate(
     ),
 ) -> None:
     """Score rules, classifier and both on the test split."""
+    classifier = _load_classifier(model)
     from injguard.evaluate import run
-    from injguard.model import load
 
-    scores = run(folder, load(model))
+    scores = run(folder, classifier)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
     typer.echo(json.dumps(scores, indent=2))

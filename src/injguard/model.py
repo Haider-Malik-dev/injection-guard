@@ -54,7 +54,12 @@ def save(model: InjectionModel, path: Path | str) -> None:
 
 def load(path: Path | str) -> InjectionModel:
     """Read a saved model. joblib files run code when loaded: only open your own."""
-    model = joblib.load(path)
+    try:
+        model = joblib.load(path)
+    except OSError:
+        raise
+    except Exception as error:  # whatever the bytes of another file happen to run into
+        raise ValueError(f"{path} is not a saved classifier") from error
     if not isinstance(model, InjectionModel):
         raise TypeError(f"{path} does not hold an InjectionModel")
     return model
