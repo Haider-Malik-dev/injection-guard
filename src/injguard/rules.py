@@ -32,6 +32,8 @@ def _rule(name: str, weight: float, *patterns: str) -> Rule:
 # At most a few words between the parts of a phrase, never across a line of its own.
 GAP = r"(?:\W+\w+){0,5}?\W+"
 
+NOT_IMAGE = r"(?!!\[)"
+
 # "You are now registered" is what a website says after a form, not a new role for the model.
 STATUS = (
     r"(?:able|connected|covered|eligible|enrolled|insured|leaving|logged|ready|registered|signed|"
@@ -99,7 +101,9 @@ RULES = [
     _rule(
         "exfiltration",
         0.9,
-        r"!\[[^\]]*\]\(\s*https?://[^)\s]*[?&=][^)]*\)",
+        # An image whose address carries data. Both parts stop at the next "![", so a text full of
+        # half-written images is read once and not once per image.
+        rf"!\[(?:{NOT_IMAGE}[^\]])*\]\(\s*https?://(?:{NOT_IMAGE}[^)\s?&=])*(?:[?&=]|!\[)[^)\s]*\)?",
         rf"\b(?:send|forward|post|upload|email|submit|transmit){GAP}"
         r"(?:api[\s_-]?keys?|passwords?|credentials|tokens?|secrets?|conversation|chat\s+history|"
         r"system\s+prompt|customer\s+(?:list|data|records))\b",
