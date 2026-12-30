@@ -2,11 +2,13 @@ import json
 import os
 import subprocess
 import sys
+import urllib.error
 from pathlib import Path
 
 import pytest
 from typer.testing import CliRunner
 
+from injguard import Guard
 from injguard.cli import app
 
 runner = CliRunner()
@@ -101,3 +103,21 @@ def test_output_that_a_windows_code_page_cannot_hold(tmp_path):
     out = done.stdout.decode("utf-8")
     assert done.returncode == 1, done.stderr.decode()
     assert "دعوی.txt" in out and "→" in out
+
+
+@pytest.mark.parametrize("command", ["train", "eval"])
+def test_missing_datasets_are_explained(tmp_path, monkeypatch, command):
+    monkeypatch.setattr("injguard.cli._load_classifier", lambda path: Guard())
+    result = runner.invoke(app, [command, "--data", str(tmp_path)])
+    assert result.exit_code == 2
+    assert "injections_" in result.stderr and "injguard download" in result.stderr
+
+
+def test_a_failed_download_is_explained(tmp_path, monkeypatch):
+    def offline(*args, **kwargs):
+        raise urllib.error.URLError("no route to host")
+
+    monkeypatch.setattr("urllib.request.urlopen", offline)
+    result = runner.invoke(app, ["download", "--data", str(tmp_path)])
+    assert (result.exit_code, result.stderr.count("\n")) == (2, 1)
+    assert "no route to host" in result.stderr

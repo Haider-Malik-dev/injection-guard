@@ -5,6 +5,8 @@ from __future__ import annotations
 import json
 import sys
 from collections import Counter
+from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Annotated
 
@@ -17,6 +19,7 @@ app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 DataFolder = Annotated[Path, typer.Option("--data", help="Folder with the public datasets")]
 ModelPath = Annotated[Path, typer.Option("--model", help="Classifier saved by `train`")]
 DEFAULT_MODEL = Path("models/classifier.joblib")
+NO_DATA = "fetch the datasets first with: injguard download"
 
 
 @app.callback()
@@ -37,6 +40,21 @@ def _load_classifier(path: Path):
     except (OSError, TypeError, ValueError) as error:
         typer.echo(f"cannot load the classifier: {error}", err=True)
         raise typer.Exit(2) from error
+
+
+@contextmanager
+def _explained(doing: str, hint: str = "") -> Iterator[None]:
+    """Exit code 2 and one line on stderr for missing packages, files and connections."""
+    try:
+        yield
+    except ImportError as error:
+        reason, hint = str(error), 'install the packages with: pip install ".[model]"'
+    except (OSError, ValueError) as error:
+        reason = str(error)
+    else:
+        return
+    typer.echo(f"cannot {doing}: {reason}" + (f"\n{hint}" if hint else ""), err=True)
+    raise typer.Exit(2)
 
 
 def _files(paths: list[Path]) -> list[Path]:
@@ -115,17 +133,21 @@ def download(folder: DataFolder = Path("data")) -> None:
     """Fetch the public datasets and verify their checksums."""
     from injguard.datasets import download as fetch
 
-    for path in fetch(folder):
-        typer.echo(f"saved {path}")
+    with _explained("download the datasets"):
+        for path in fetch(folder):
+            typer.echo(f"saved {path}")
 
 
 @app.command()
 def train(folder: DataFolder = Path("data"), out: ModelPath = DEFAULT_MODEL) -> None:
     """Fit the classifier on the training split."""
     from injguard.datasets import injections
-    from injguard.model import InjectionModel, save
 
-    model = InjectionModel().fit(*injections(folder, "train"))
+    with _explained("train", NO_DATA):
+        from injguard.model import InjectionModel, save
+
+        texts, labels = injections(folder, "train")
+    model = InjectionModel().fit(texts, labels)
     save(model, out)
     typer.echo(f"saved {out}, threshold {model.threshold:.3f}")
 
@@ -142,7 +164,8 @@ def evaluate(
     classifier = _load_classifier(model)
     from injguard.evaluate import run
 
-    scores = run(folder, classifier)
+    with _explained("score", NO_DATA):
+        scores = run(folder, classifier)
     out.parent.mkdir(parents=True, exist_ok=True)
     out.write_text(json.dumps(scores, indent=2) + "\n", encoding="utf-8")
     typer.echo(json.dumps(scores, indent=2))
