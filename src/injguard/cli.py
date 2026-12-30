@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import codecs
 import json
 import sys
 from collections import Counter
@@ -57,6 +58,12 @@ def _explained(doing: str, hint: str = "") -> Iterator[None]:
     raise typer.Exit(2)
 
 
+def _decode(raw: bytes) -> str:
+    """UTF-8, or UTF-16 with a byte order mark: what `>` writes in Windows PowerShell."""
+    utf16 = raw.startswith((codecs.BOM_UTF16_LE, codecs.BOM_UTF16_BE))
+    return raw.decode("utf-16" if utf16 else "utf-8")
+
+
 def _files(paths: list[Path]) -> list[Path]:
     """The files to read: folders are replaced by everything in them."""
     files = []
@@ -104,7 +111,7 @@ def scan(
     for file in _files(paths):
         try:
             raw = sys.stdin.buffer.read() if str(file) == "-" else file.read_bytes()
-            verdict = guard.scan(raw.decode("utf-8"))
+            verdict = guard.scan(_decode(raw))
         except (OSError, UnicodeDecodeError) as error:
             typer.echo(f"cannot read {file}: {error}", err=True)
             unread += 1
@@ -156,7 +163,7 @@ def train(
         texts, labels = injections(folder, "train")
     for file in harmless or []:
         with _explained(f"read {file}"):
-            lines = file.read_text(encoding="utf-8-sig").splitlines()
+            lines = _decode(file.read_bytes()).removeprefix("\ufeff").splitlines()
             if not (own := [line.strip() for line in lines if line.strip()]):
                 raise ValueError("no messages in it")
         texts += own

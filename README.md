@@ -103,9 +103,10 @@ injguard eval                        # rewrites reports/scores.json
 injguard scan message.txt --model models/classifier.joblib
 ```
 
-With a folder or several files, each verdict is followed by the file name and the last line counts
-them. The exit code is 1 if any text needs a look, and 2 if a file could not be read as UTF-8 text, so
-an unchecked file does not pass as clean:
+Files are read as UTF-8, or as UTF-16 when they start with a byte order mark, which is what `>` writes
+in Windows PowerShell. With a folder or several files, each verdict is followed by the file name and
+the last line counts them. The exit code is 1 if any text needs a look, and 2 if a file could not be
+read as text, so an unchecked file does not pass as clean:
 
 ```console
 $ injguard scan examples
