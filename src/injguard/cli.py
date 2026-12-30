@@ -4,18 +4,25 @@ from __future__ import annotations
 
 import json
 import sys
+from collections import Counter
 from pathlib import Path
 from typing import Annotated
 
 import typer
 
-from injguard.guard import Guard
+from injguard.guard import Guard, Verdict
 
 app = typer.Typer(no_args_is_help=True, add_completion=False, help=__doc__)
 
 DataFolder = Annotated[Path, typer.Option("--data", help="Folder with the public datasets")]
 ModelPath = Annotated[Path, typer.Option("--model", help="Classifier saved by `train`")]
 DEFAULT_MODEL = Path("models/classifier.joblib")
+
+
+@app.callback()
+def _utf8_output() -> None:
+    # Windows gives a pipe the local code page, which cannot hold every name and excerpt.
+    sys.stdout.reconfigure(encoding="utf-8")
 
 
 def _load_classifier(path: Path):
@@ -32,35 +39,75 @@ def _load_classifier(path: Path):
         raise typer.Exit(2) from error
 
 
+def _files(paths: list[Path]) -> list[Path]:
+    """The files to read: folders are replaced by everything in them."""
+    files = []
+    for path in paths:
+        if not path.is_dir():
+            files.append(path)
+        elif inside := sorted(p for p in path.rglob("*") if p.is_file()):
+            files += inside
+        else:
+            typer.echo(f"no files in {path}", err=True)
+            raise typer.Exit(2)
+    return files
+
+
+def _as_dict(verdict: Verdict) -> dict:
+    return {
+        "action": verdict.action,
+        "rule_score": round(verdict.rule_score, 3),
+        "model_score": verdict.model_score and round(verdict.model_score, 3),
+        "findings": [vars(f) for f in verdict.findings],
+    }
+
+
+def _print(verdict: Verdict, name: str = "") -> None:
+    line = f"{verdict.action:<{6 if name else 0}}  rules {verdict.rule_score:.2f}"
+    if verdict.model_score is not None:
+        line += f"  classifier {verdict.model_score:.2f}"
+    typer.echo(f"{line}  {name}".rstrip())
+    for f in verdict.findings:
+        typer.echo(f"  {f.rule:<28} {f.excerpt}".rstrip())
+
+
 @app.command()
 def scan(
-    file: Annotated[Path, typer.Argument(help="Text file, or - for standard input")],
+    paths: Annotated[
+        list[Path], typer.Argument(help="Text files or folders, or - for standard input")
+    ],
     model: Annotated[Path | None, typer.Option(help="Also use this classifier")] = None,
     as_json: Annotated[bool, typer.Option("--json", help="Print JSON")] = False,
 ) -> None:
-    """Check one text. Exit code 0 means allow, 1 means review or block."""
-    try:
-        raw = sys.stdin.buffer.read() if str(file) == "-" else file.read_bytes()
-        text = raw.decode("utf-8")
-    except (OSError, UnicodeDecodeError) as error:
-        typer.echo(f"cannot read {file}: {error}", err=True)
-        raise typer.Exit(2) from error
-    verdict = Guard(_load_classifier(model) if model else None).scan(text)
+    """Check texts. Exit code 0: all allowed, 1: some to review or block, 2: some not checked."""
+    guard = Guard(_load_classifier(model) if model else None)
+    alone = len(paths) == 1 and not paths[0].is_dir()
+    results, unread = [], 0
+    for file in _files(paths):
+        try:
+            raw = sys.stdin.buffer.read() if str(file) == "-" else file.read_bytes()
+            verdict = guard.scan(raw.decode("utf-8"))
+        except (OSError, UnicodeDecodeError) as error:
+            typer.echo(f"cannot read {file}: {error}", err=True)
+            unread += 1
+            continue
+        results.append((file.as_posix(), verdict))
+        if not as_json:
+            _print(verdict, "" if alone else file.as_posix())
+
     if as_json:
-        body = {
-            "action": verdict.action,
-            "rule_score": round(verdict.rule_score, 3),
-            "model_score": verdict.model_score and round(verdict.model_score, 3),
-            "findings": [vars(f) for f in verdict.findings],
-        }
-        typer.echo(json.dumps(body, indent=2))
-    else:
-        typer.echo(f"{verdict.action}  rules {verdict.rule_score:.2f}", nl=False)
-        scored = verdict.model_score is not None
-        typer.echo(f"  classifier {verdict.model_score:.2f}" if scored else "")
-        for f in verdict.findings:
-            typer.echo(f"  {f.rule:<28} {f.excerpt}".rstrip())
-    raise typer.Exit(1 if verdict.flagged else 0)
+        body = [{"file": name, **_as_dict(verdict)} for name, verdict in results]
+        if not alone:
+            typer.echo(json.dumps(body, indent=2))
+        elif results:
+            typer.echo(json.dumps(_as_dict(results[0][1]), indent=2))
+    elif not alone:
+        actions = Counter(verdict.action for _, verdict in results)
+        counts = ", ".join(f"{actions[a]} {a}" for a in ("allow", "review", "block"))
+        typer.echo(f"{len(results)} text{'' if len(results) == 1 else 's'}: {counts}")
+    if unread:
+        raise typer.Exit(2)
+    raise typer.Exit(1 if any(verdict.flagged for _, verdict in results) else 0)
 
 
 @app.command()
