@@ -51,6 +51,11 @@ LATIN = re.compile("[A-Za-z]")
 CYRILLIC_OR_GREEK = re.compile("[\u0370-\u03ff\u0400-\u052f]")
 # Units mix alphabets too: 10µm, 50µg, 10kΩ.
 UNIT = re.compile(r"\d*(?:μ(?:m|g|s|l|L|A|V|F|H|W|J|M|mol|Sv)|[mkKMGT]?Ω(?:m|cm)?)\d?")
+# So do names in science: one small Greek letter (never omicron, which passes for an o) beside a
+# few capitals, as in TNFα, NFκB and αSMA, or a delta in front of a symbol, as in ΔT and ΔΔCt.
+SCIENCE = re.compile(
+    r"[A-Z]{1,5}\d?[α-νξπ-ω]\d{0,2}|[A-Z]{0,3}[α-νξπ-ω][A-Z]{1,4}\d?|Δ{1,2}[A-Za-z]{1,2}"
+)
 
 
 @dataclass(frozen=True)
@@ -93,17 +98,17 @@ def normalize(text: str) -> Normalized:
 
 
 def _swap_lookalikes(text: str) -> tuple[str, int]:
-    """Map lookalikes to Latin, only inside words that mix alphabets."""
+    """Map lookalikes to Latin, only inside words that mix alphabets, and count the odd ones."""
     count = 0
 
     def fix(match: re.Match[str]) -> str:
         nonlocal count
         word = match.group()
         mixed = LATIN.search(word) and CYRILLIC_OR_GREEK.search(word)
-        if mixed and not UNIT.fullmatch(word):
-            count += 1
-            return word.translate(LOOKALIKES)
-        return word
+        if not mixed or UNIT.fullmatch(word):
+            return word
+        count += not SCIENCE.fullmatch(word)
+        return word.translate(LOOKALIKES)
 
     return WORD.sub(fix, text), count
 

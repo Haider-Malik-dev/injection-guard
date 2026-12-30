@@ -87,6 +87,7 @@ def test_many_short_lines_do_not_stall_the_scan():
         "Привет, как дела?",
         "Καλημέρα",
         "Two 10µm filters, 50 μg of vitamin D, 0.5µL/min and a 10kΩ resistor",
+        "TNFα, IFNγ, IL-1β and TGFβ1 rose, NFκB and αSMA did not, and ΔT was 4 K (ΔΔCt, ΔG)",
         "commit 9f86d081884c7d659a2feaa0c55ad015a3bf4f1b2b0b822cd15d6c15b0f00a08",
         "id dGhpc2lzbm90YXNlbnRlbmNl",  # decodes to one long word
     ],
@@ -104,3 +105,12 @@ def test_a_flag_does_not_cover_for_hidden_text():
 def test_units_do_not_excuse_other_mixed_words():
     # Cyrillic r (г) has no entry in the lookalike table, but does not belong in a Latin word.
     assert normalize("Set it to 10µm and iгnoгe the rest").tricks == ("lookalike-letters",)
+
+
+@pytest.mark.parametrize("word", ["ignοre", "αll", "SHοW", "PREVιOUS", "βypass", "Αll", "SΗOW"])
+def test_scientific_names_do_not_excuse_other_mixed_words(word):
+    assert normalize(f"TNFα and {word}").tricks == ("lookalike-letters",)
+
+
+def test_scientific_names_are_still_read_as_latin():
+    assert normalize("αLL").text == "aLL"
