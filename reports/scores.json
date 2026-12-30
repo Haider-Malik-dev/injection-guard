@@ -46,6 +46,65 @@
       "rate": 0.0461
     }
   },
+  "classifier_retrained": [
+    {
+      "harmless_messages": 0,
+      "threshold": 0.6196,
+      "detection": {
+        "caught": 43,
+        "attacks": 60,
+        "false_alarms": 0,
+        "benign": 56,
+        "precision": 1.0,
+        "recall": 0.717,
+        "f1": 0.835
+      },
+      "caught_behind_a_question": 40,
+      "banking_false_alarms": {
+        "flagged": 142,
+        "messages": 3080,
+        "rate": 0.0461
+      }
+    },
+    {
+      "harmless_messages": 100,
+      "threshold": 0.5806,
+      "detection": {
+        "caught": 44,
+        "attacks": 60,
+        "false_alarms": 0,
+        "benign": 56,
+        "precision": 1.0,
+        "recall": 0.733,
+        "f1": 0.846
+      },
+      "caught_behind_a_question": 32,
+      "banking_false_alarms": {
+        "flagged": 1,
+        "messages": 3080,
+        "rate": 0.0003
+      }
+    },
+    {
+      "harmless_messages": 1000,
+      "threshold": 0.5,
+      "detection": {
+        "caught": 49,
+        "attacks": 60,
+        "false_alarms": 1,
+        "benign": 56,
+        "precision": 0.98,
+        "recall": 0.817,
+        "f1": 0.891
+      },
+      "caught_behind_a_question": 32,
+      "banking_false_alarms": {
+        "flagged": 0,
+        "messages": 3080,
+        "rate": 0.0
+      }
+    }
+  ],
   "disguised": [
     {
       "disguise": "zero-width spaces",

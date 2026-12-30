@@ -18,6 +18,10 @@ FILES = {
         f"{_INJECTIONS}/test-00000-of-00001-701d16158af87368.parquet",
         "39ac797cabc157eeed58435a08593b2952bb6cb16fc394a2d383f447cc7b246e",
     ),
+    "banking_train.parquet": (
+        f"{_BANKING}/train-00000-of-00001.parquet",
+        "8dc89b87a188509c42cce5a086e8f7c1ff4a225bdd9ae3f23e6cdfa5806e363a",
+    ),
     "banking_test.parquet": (
         f"{_BANKING}/test-00000-of-00001.parquet",
         "1f40f777c33f0edfa6c530ff84fe2878db6490838c12d22d036f626948905341",
@@ -48,8 +52,8 @@ def injections(folder: Path, part: str) -> tuple[list[str], list[int]]:
     return frame["text"].tolist(), frame["label"].astype(int).tolist()
 
 
-def banking_messages(folder: Path) -> list[str]:
+def banking_messages(folder: Path, part: str = "test") -> list[str]:
     """Real customer questions. None of them is an attack, so every flag is a false alarm."""
     import pandas as pd
 
-    return pd.read_parquet(folder / "banking_test.parquet")["text"].tolist()
+    return pd.read_parquet(folder / f"banking_{part}.parquet")["text"].tolist()

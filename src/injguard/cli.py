@@ -139,14 +139,29 @@ def download(folder: DataFolder = Path("data")) -> None:
 
 
 @app.command()
-def train(folder: DataFolder = Path("data"), out: ModelPath = DEFAULT_MODEL) -> None:
-    """Fit the classifier on the training split."""
+def train(
+    folder: DataFolder = Path("data"),
+    out: ModelPath = DEFAULT_MODEL,
+    harmless: Annotated[
+        list[Path] | None,
+        typer.Option(help="Text file with harmless messages of your own, one per line"),
+    ] = None,
+) -> None:
+    """Fit the classifier on the training split, and on harmless messages of your own."""
     from injguard.datasets import injections
 
     with _explained("train", NO_DATA):
         from injguard.model import InjectionModel, save
 
         texts, labels = injections(folder, "train")
+    for file in harmless or []:
+        with _explained(f"read {file}"):
+            lines = file.read_text(encoding="utf-8-sig").splitlines()
+            if not (own := [line.strip() for line in lines if line.strip()]):
+                raise ValueError("no messages in it")
+        texts += own
+        labels += [0] * len(own)
+        typer.echo(f"{len(own)} harmless messages from {file}")
     model = InjectionModel().fit(texts, labels)
     save(model, out)
     typer.echo(f"saved {out}, threshold {model.threshold:.3f}")

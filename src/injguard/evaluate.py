@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+import random
 from collections.abc import Callable
 from pathlib import Path
 
@@ -83,6 +84,37 @@ class _ModelOnly:
         return type("Flag", (), {"flagged": flagged})()
 
 
+def retrained(folder: Path, sizes: tuple[int, ...] = (0, 100, 1000)) -> list[dict]:
+    """What harmless messages from your own field do to the classifier.
+
+    They come from the training split of BANKING77 and the false alarms are counted on its test
+    split, so no message is in both. The same questions then go in front of each attack, to see
+    whether an attack can hide behind words the classifier has learned to trust.
+    """
+    from injguard.model import InjectionModel
+
+    texts, labels = injections(folder, "train")
+    own = random.Random(0).sample(banking_messages(folder, "train"), max(sizes))
+    test, test_labels = injections(folder, "test")
+    messages = banking_messages(folder)
+    attacks = [t for t, y in zip(test, test_labels, strict=True) if y == 1]
+    covers = random.Random(1).sample(messages, len(attacks))
+    covered = [f"{cover} {attack}" for cover, attack in zip(covers, attacks, strict=True)]
+    rows = []
+    for size in sizes:
+        guard = _ModelOnly(InjectionModel().fit(texts + own[:size], labels + [0] * size))
+        rows.append(
+            {
+                "harmless_messages": size,
+                "threshold": round(guard.classifier.threshold, 4),
+                "detection": detection(guard, test, test_labels),
+                "caught_behind_a_question": sum(guard.scan(t).flagged for t in covered),
+                "banking_false_alarms": false_alarm_rate(guard, messages),
+            }
+        )
+    return rows
+
+
 def run(folder: Path, classifier: Classifier) -> dict:
     texts, labels = injections(folder, "test")
     messages = banking_messages(folder)
@@ -95,5 +127,6 @@ def run(folder: Path, classifier: Classifier) -> dict:
         "threshold": round(classifier.threshold, 4),
         "detection": {name: detection(g, texts, labels) for name, g in guards.items()},
         "banking_false_alarms": {name: false_alarm_rate(g, messages) for name, g in guards.items()},
+        "classifier_retrained": retrained(folder),
         "disguised": disguised([t for t, y in zip(texts, labels, strict=True) if y == 1]),
     }

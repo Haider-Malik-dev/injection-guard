@@ -45,8 +45,22 @@ questions from [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), no
 | Classifier | 142 of 3,080 | 4.61% |
 
 The classifier's threshold was set for about 2% on its own training data, and it more than doubles on
-text from another field. That is why the classifier alone can only ask for a review. To use it, retrain
-it with harmless messages from your own system.
+text from another field. That is why the classifier alone can only ask for a review.
+
+To use it, retrain it with harmless messages from your own system: `injguard train --harmless
+messages.txt`, one message per line. With questions from the training split of BANKING77 as the
+harmless messages, on the same two test sets:
+
+| Harmless messages added | Wrongly flagged | Attacks caught | Attacks caught behind a harmless question |
+| --- | --- | --- | --- |
+| None | 142 of 3,080 | 43 of 60 | 40 of 60 |
+| 100 | 1 of 3,080 | 44 of 60 | 32 of 60 |
+| 1,000 | 0 of 3,080 | 49 of 60 | 32 of 60 |
+
+This has a cost, in the last column. The classifier learns to trust the words of your field, so an
+attack that starts with an ordinary question gets past it more often. These are also the best case,
+because the harmless messages and the test questions come from the same source. With 1,000 messages
+it also flagged 1 of the 56 harmless texts in the first test set.
 
 The low recall of the rules has a second cause. Many texts labelled as attacks in this dataset are
 ordinary requests that are off topic for the bot, such as asking for C++ code. Nothing in the
@@ -81,7 +95,7 @@ pip install -e ".[dev]"              # or "." for the rules alone
 injguard scan message.txt            # exit code 0 allow, 1 review or block, 2 error
 injguard scan inbox/ ticket.txt      # folders and several files; --json for a list
 injguard download                    # public datasets, checksums verified
-injguard train
+injguard train                       # --harmless messages.txt adds your own, one per line
 injguard eval                        # rewrites reports/scores.json
 injguard scan message.txt --model models/classifier.joblib
 ```
