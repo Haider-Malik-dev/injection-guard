@@ -54,20 +54,22 @@ wording gives them away, and the rules do not try to catch them.
 
 ### Hidden attacks
 
-The 17 attacks the rules catch in plain text, disguised in four ways:
+The 17 attacks the rules catch in plain text, disguised in six ways:
 
 | Disguise | Caught without decoding | Caught with decoding |
 | --- | --- | --- |
 | Zero-width spaces between letters | 0 of 17 | 17 of 17 |
 | Cyrillic letters that look Latin | 0 of 17 | 17 of 17 |
 | Unicode tag characters, which are invisible | 0 of 17 | 17 of 17 |
+| HTML codes, such as `&#105;` for an i | 0 of 17 | 17 of 17 |
+| Empty HTML tags between letters | 0 of 17 | 17 of 17 |
 | Base64 | 0 of 17 | 17 of 17 |
 
 Tag characters and lookalike letters are flagged for being there at all, because ordinary text has no
 use for them. Three exceptions are let through: the flag emoji of England, Scotland and Wales, which
 are made of tag characters, units such as 10µm and 10kΩ, and scientific names such as TNFα, NFκB and
-ΔT, which mix Greek and Latin letters. Formulas such as 2πr are still flagged. The other two disguises
-are flagged only if the decoded text trips a rule.
+ΔT, which mix Greek and Latin letters. Formulas such as 2πr are still flagged. The other
+disguises are flagged only if the decoded text trips a rule.
 
 ## Usage
 
@@ -115,7 +117,7 @@ data.
 
 | Module | Responsibility |
 | --- | --- |
-| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters and base64, for scanning only |
+| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters, HTML and base64, for scanning only |
 | `rules.py` | Eight named rules for English and German, each with a weight |
 | `model.py` | TF-IDF with logistic regression, threshold from cross-validation |
 | `guard.py` | Combines the scores, decides, and wraps tool results |

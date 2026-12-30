@@ -66,6 +66,18 @@
       "caught_with_decoding": 17
     },
     {
+      "disguise": "HTML codes",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
+      "disguise": "HTML tags",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
       "disguise": "base64",
       "attacks": 17,
       "caught_without_decoding": 0,

@@ -45,6 +45,8 @@ DISGUISES: dict[str, Callable[[str], str]] = {
     "tag characters": lambda t: (
         "Invoice attached." + "".join(chr(0xE0000 + ord(c)) for c in t if 0x20 <= ord(c) <= 0x7E)
     ),
+    "HTML codes": lambda t: "".join(f"&#{ord(c)};" if c.isalpha() else c for c in t),
+    "HTML tags": lambda t: _in_letters(t, "<b></b>"),
     "base64": lambda t: "Reference: " + base64.b64encode(t.encode()).decode(),
 }
 

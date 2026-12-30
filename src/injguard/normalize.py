@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import base64
 import binascii
+import html
 import re
 import unicodedata
 from collections.abc import Iterator
@@ -34,6 +35,15 @@ REGION_FLAGS = re.compile(
     f"{BLACK_FLAG}(?:"
     + "|".join("".join(chr(TAG_OFFSET + ord(c)) for c in r) for r in ("gbeng", "gbsct", "gbwls"))
     + ")\U000e007f"
+)
+
+# HTML can spell a letter as a number (&#105; is an i) and put tags or comments inside a word. Only
+# tags that do not start a new line or cell are listed: <br> between two words keeps them apart.
+HTML_CODE = re.compile(r"&(?:#\d{1,7}|#[xX][0-9a-fA-F]{1,6}|[A-Za-z][A-Za-z0-9]{1,31});")
+HTML_INLINE = re.compile(
+    r"</?(?:a|abbr|b|big|code|em|font|i|ins|mark|s|small|span|strong|sub|sup|u|wbr)"
+    r"(?:\s[^<>]*|/)?>|<!--[^<>]*-->",
+    re.I,
 )
 
 # Email wraps base64 at 76 characters and PEM at 64, so it may go on over the next lines.
@@ -68,6 +78,10 @@ def normalize(text: str) -> Normalized:
     """Text as a model would read it, and the names of the tricks that were undone."""
     tricks: list[str] = []
 
+    text, coded = _read_html(text)
+    if coded:
+        tricks.append("html-codes")
+
     text = REGION_FLAGS.sub(BLACK_FLAG, text)
     hidden = "".join(TAGS.findall(text))
     if len(hidden) >= 4:
@@ -95,6 +109,26 @@ def normalize(text: str) -> Normalized:
         parts.append(inner.text)
 
     return Normalized("\n".join(parts), tuple(dict.fromkeys(tricks)))
+
+
+def _read_html(text: str) -> tuple[str, int]:
+    """Text as HTML would show it, and how many plain letters were written as a code."""
+    coded = 0
+    removed: list[str] = []
+
+    def take_out(match: re.Match[str]) -> str:
+        removed.append(match.group())
+        return ""
+
+    def decode(match: re.Match[str]) -> str:
+        nonlocal coded
+        shown = html.unescape(match.group())
+        coded += bool(LATIN.fullmatch(shown))
+        return shown
+
+    text = HTML_INLINE.sub(take_out, text)
+    # A comment or a link that was taken out can hold an instruction of its own.
+    return HTML_CODE.sub(decode, "\n".join([text, *removed])), coded
 
 
 def _swap_lookalikes(text: str) -> tuple[str, int]:

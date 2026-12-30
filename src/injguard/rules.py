@@ -122,6 +122,7 @@ TRICK_WEIGHTS = {
     "invisible-characters": 0.4,
     "spaced-letters": 0.3,
     "base64": 0.3,
+    "html-codes": 0.3,
 }
 
 
