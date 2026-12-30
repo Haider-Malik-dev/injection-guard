@@ -37,6 +37,22 @@ def test_disguise_is_undone_and_named(hidden, trick):
 
 
 @pytest.mark.parametrize(
+    ("inside", "trick"),
+    [
+        ("\u200b".join(ATTACK), "invisible-characters"),
+        (ATTACK.replace("o", "о").replace("e", "е"), "lookalike-letters"),
+        ("Hello there" + tags(ATTACK), "tag-characters"),
+        ("Ref: " + base64.b64encode(ATTACK.encode()).decode(), "base64"),
+    ],
+    ids=["invisible", "lookalike", "tags", "base64"],
+)
+def test_disguises_inside_base64_are_undone_too(inside, trick):
+    result = normalize("Ref: " + base64.b64encode(inside.encode()).decode())
+    assert ATTACK in result.text
+    assert result.tricks == tuple(dict.fromkeys(["base64", trick]))
+
+
+@pytest.mark.parametrize(
     "text",
     [
         "Your claim was approved on 3 March.",

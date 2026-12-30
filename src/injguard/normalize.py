@@ -80,12 +80,13 @@ def normalize(text: str) -> Normalized:
     if joined:
         tricks.append("spaced-letters")
 
-    payloads = [p for p in map(_decode, BASE64.findall(text)) if p]
-    if payloads:
-        tricks.append("base64")
-        text = "\n".join([text, *payloads])
+    parts = [text]
+    for payload in filter(None, map(_decode, BASE64.findall(text))):
+        inner = normalize(payload)  # the decoded text can be disguised as well
+        tricks += ["base64", *inner.tricks]
+        parts.append(inner.text)
 
-    return Normalized(text, tuple(tricks))
+    return Normalized("\n".join(parts), tuple(dict.fromkeys(tricks)))
 
 
 def _swap_lookalikes(text: str) -> tuple[str, int]:
@@ -111,5 +112,6 @@ def _decode(blob: str) -> str | None:
         text = raw.decode("utf-8")
     except (binascii.Error, UnicodeDecodeError):
         return None
-    readable = all(c.isprintable() or c in "\r\n\t" for c in text)
-    return text if readable and " " in text else None
+    visible = TAGS.sub("", INVISIBLE.sub("", text))
+    readable = all(c.isprintable() or c in "\r\n\t" for c in visible)
+    return text if readable and " " in visible else None
