@@ -79,6 +79,9 @@ The 17 attacks the rules catch in plain text, disguised in six ways:
 | Empty HTML tags between letters | 0 of 17 | 17 of 17 |
 | Base64 | 0 of 17 | 17 of 17 |
 
+The colour codes a program prints to a terminal, and other control characters, are undone the same
+way as zero-width spaces.
+
 Tag characters and lookalike letters are flagged for being there at all, because ordinary text has no
 use for them. Three exceptions are let through: the flag emoji of England, Scotland and Wales, which
 are made of tag characters, units such as 10µm and 10kΩ, and scientific names such as TNFα, NFκB and

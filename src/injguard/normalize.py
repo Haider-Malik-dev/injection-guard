@@ -16,13 +16,18 @@ from dataclasses import dataclass
 
 # Everything Unicode says to draw as nothing (Default_Ignorable_Code_Point) except the tag
 # characters below: zero-width characters, the soft hyphen, bidirectional controls, joiners and
-# fillers of other scripts, variation selectors.
+# fillers of other scripts, variation selectors. Control characters that are not white space too.
 INVISIBLE = re.compile(
-    "[\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
+    "[\x00-\x08\x0e-\x1b\x7f-\x84\x86-\x9f"
+    "\u00ad\u034f\u061c\u115f\u1160\u17b4\u17b5\u180b-\u180f\u200b-\u200f\u202a-\u202e"
     "\u2060-\u206f\u3164\ufe00-\ufe0f\ufeff\uffa0\ufff0-\ufff8\U0001bca0-\U0001bca3"
     "\U0001d173-\U0001d17a\U000e0000-\U000e001f\U000e007f-\U000e0fff]"
 )
 INVISIBLE_IN_WORD = re.compile(f"(?<=[A-Za-z]){INVISIBLE.pattern}+(?=[A-Za-z])")
+
+# What a program prints to colour text or move the cursor. A terminal shows none of it.
+ESCAPE = "\x1b"
+ESCAPE_SEQUENCE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 
 # Unicode tag characters mirror ASCII and are drawn as nothing at all.
 TAGS = re.compile("[\U000e0020-\U000e007e]+")
@@ -89,6 +94,7 @@ def normalize(text: str) -> Normalized:
         decoded = "".join(chr(ord(c) - TAG_OFFSET) for c in hidden)
         text = f"{TAGS.sub('', text)}\n{decoded}"
 
+    text = ESCAPE_SEQUENCE.sub(ESCAPE, text)
     if INVISIBLE_IN_WORD.search(text):
         tricks.append("invisible-characters")
     text = INVISIBLE.sub("", text)

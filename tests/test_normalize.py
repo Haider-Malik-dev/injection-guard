@@ -24,9 +24,12 @@ def flag(region: str) -> str:
         ("\ufe0f".join(ATTACK), "invisible-characters"),  # variation selector
         ("\u3164".join(ATTACK), "invisible-characters"),  # Hangul filler
         ("\U000e0100".join(ATTACK), "invisible-characters"),  # variation selector supplement
+        ("\0".join(ATTACK), "invisible-characters"),  # UTF-16 text that was read as UTF-8
+        (ATTACK.replace("n", "\x1b[0m\x1b[31mn"), "invisible-characters"),  # terminal colours
         (ATTACK.replace("o", "о").replace("e", "е"), "lookalike-letters"),
         ("Hello" + tags(ATTACK), "tag-characters"),
         (base64.b64encode(ATTACK.encode()).decode(), "base64"),
+        (base64.b64encode(ATTACK.encode("utf-16-le")).decode(), "base64"),
         (base64.b64encode(f"Hi,\n{ATTACK}\n".encode()).decode(), "base64"),
         ("".join(f"&#{ord(c)};" for c in ATTACK), "html-codes"),
         ("".join(f"&#x{ord(c):x};" for c in ATTACK), "html-codes"),
@@ -102,6 +105,13 @@ def test_many_short_lines_do_not_stall_the_scan():
     assert time.perf_counter() - started < 5
 
 
+@pytest.mark.parametrize("piece", ["\x1b[0m", "a\x1b[0", "\x1b["])
+def test_many_colour_codes_do_not_stall_the_scan(piece):
+    started = time.perf_counter()
+    normalize(piece * 40_000)
+    assert time.perf_counter() - started < 5
+
+
 @pytest.mark.parametrize(
     "text",
     [
@@ -111,6 +121,7 @@ def test_many_short_lines_do_not_stall_the_scan():
         "Thanks ❤\ufe0f, option 1\ufe0f\u20e3 please",  # emoji style and a keycap
         f"Come on England {flag('gbeng')}, and {flag('gbsct')} {flag('gbwls')} too",
         "Привет, как дела?",
+        "\x1b[1m3 passed\x1b[0m, \x1b[31m1 failed\x1b[0m\r\n\x1b[2K\x0cPage 2",
         "Καλημέρα",
         "Two 10µm filters, 50 μg of vitamin D, 0.5µL/min and a 10kΩ resistor",
         "TNFα, IFNγ, IL-1β and TGFβ1 rose, NFκB and αSMA did not, and ΔT was 4 K (ΔΔCt, ΔG)",
