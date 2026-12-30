@@ -143,4 +143,5 @@ def _decode(blob: str) -> str | None:
         return None
     visible = TAGS.sub("", INVISIBLE.sub("", text))
     readable = all(c.isprintable() or c in "\r\n\t" for c in visible)
-    return text if readable and " " in visible else None
+    # Without a space it is an id or a key, unless it is base64 of something readable.
+    return text if readable and (" " in visible or any(_payloads(visible))) else None

@@ -53,6 +53,14 @@ def test_disguises_inside_base64_are_undone_too(inside, trick):
     assert result.tricks == tuple(dict.fromkeys(["base64", trick]))
 
 
+@pytest.mark.parametrize("times", [2, 5])
+def test_text_encoded_several_times_is_read(times):
+    blob = ATTACK
+    for _ in range(times):
+        blob = base64.b64encode(blob.encode()).decode()
+    assert ATTACK in normalize(blob).text
+
+
 @pytest.mark.parametrize("width", [64, 76])
 @pytest.mark.parametrize("newline", ["\n", "\r\n"])
 def test_base64_wrapped_over_lines_is_read_as_one_text(width, newline):
