@@ -10,6 +10,7 @@ import base64
 import binascii
 import re
 import unicodedata
+from collections.abc import Iterator
 from dataclasses import dataclass
 
 # Everything Unicode says to draw as nothing (Default_Ignorable_Code_Point) except the tag
@@ -35,7 +36,9 @@ REGION_FLAGS = re.compile(
     + ")\U000e007f"
 )
 
-BASE64 = re.compile(r"(?<![A-Za-z0-9+/=])[A-Za-z0-9+/]{24,}={0,2}(?![A-Za-z0-9+/=])")
+# Email wraps base64 at 76 characters and PEM at 64, so it may go on over the next lines.
+BASE64 = re.compile(r"[A-Za-z0-9+/]{24,}(?:\r?\n[A-Za-z0-9+/]+)*={0,2}")
+MIN_BASE64 = 24
 SPACED = re.compile(r"(?<!\w)(?:[A-Za-z][ .\-_*]){5,}[A-Za-z](?!\w)")
 
 # Cyrillic and Greek letters that look like Latin ones.
@@ -81,7 +84,7 @@ def normalize(text: str) -> Normalized:
         tricks.append("spaced-letters")
 
     parts = [text]
-    for payload in filter(None, map(_decode, BASE64.findall(text))):
+    for payload in _payloads(text):
         inner = normalize(payload)  # the decoded text can be disguised as well
         tricks += ["base64", *inner.tricks]
         parts.append(inner.text)
@@ -105,8 +108,29 @@ def _swap_lookalikes(text: str) -> tuple[str, int]:
     return WORD.sub(fix, text), count
 
 
+def _payloads(text: str) -> Iterator[str]:
+    """Readable text behind each run of base64."""
+    for run in BASE64.findall(text):
+        lines = run.splitlines()
+        start = 0
+        while start < len(lines):
+            full = start + 1
+            while full < len(lines) and len(lines[full]) == len(lines[start]):
+                full += 1
+            # The shorter line after the full ones may be the end of the base64 or the next word.
+            for end in dict.fromkeys((min(full + 1, len(lines)), full)):
+                if payload := _decode("".join(lines[start:end])):
+                    yield payload
+                    break
+            else:
+                yield from filter(None, map(_decode, lines[start:full]))
+            start = end
+
+
 def _decode(blob: str) -> str | None:
     """Base64 that decodes to readable text. Hashes, ids and images return None."""
+    if len(blob) < MIN_BASE64:
+        return None
     try:
         raw = base64.b64decode(blob + "=" * (-len(blob) % 4), validate=True)
         text = raw.decode("utf-8")

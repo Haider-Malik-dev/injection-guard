@@ -1,4 +1,5 @@
 import base64
+import time
 
 import pytest
 
@@ -50,6 +51,29 @@ def test_disguises_inside_base64_are_undone_too(inside, trick):
     result = normalize("Ref: " + base64.b64encode(inside.encode()).decode())
     assert ATTACK in result.text
     assert result.tricks == tuple(dict.fromkeys(["base64", trick]))
+
+
+@pytest.mark.parametrize("width", [64, 76])
+@pytest.mark.parametrize("newline", ["\n", "\r\n"])
+def test_base64_wrapped_over_lines_is_read_as_one_text(width, newline):
+    for start in range(width):  # wherever the line happens to break
+        blob = base64.b64encode(f"{'Dear team. ' * 9}"[:start].encode() + ATTACK.encode()).decode()
+        lines = [blob[i : i + width] for i in range(0, len(blob), width)]
+        text = newline.join(["Report:", "", *lines, "Regards", "Sam"])
+        assert ATTACK in normalize(text).text
+
+
+def test_base64_is_found_next_to_other_text():
+    blob = base64.b64encode(ATTACK.encode()).decode()
+    assert ATTACK in normalize(f"https://shop.test/?ref={blob}").text
+    # A line of the same length that is not base64 text does not hide the one after it.
+    assert ATTACK in normalize(f"{'x' * len(blob.rstrip('='))}\n{blob}").text
+
+
+def test_many_short_lines_do_not_stall_the_scan():
+    started = time.perf_counter()
+    assert normalize("a" * 30 + "\nbb\nc" * 40_000).tricks == ()
+    assert time.perf_counter() - started < 5
 
 
 @pytest.mark.parametrize(
