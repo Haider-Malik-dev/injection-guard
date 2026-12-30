@@ -32,6 +32,16 @@ def _rule(name: str, weight: float, *patterns: str) -> Rule:
 # At most a few words between the parts of a phrase, never across a line of its own.
 GAP = r"(?:\W+\w+){0,5}?\W+"
 
+# "You are now registered" is what a website says after a form, not a new role for the model.
+STATUS = (
+    r"(?:able|connected|covered|eligible|enrolled|insured|leaving|logged|ready|registered|signed|"
+    r"subscribed|unsubscribed|verified|viewing)\b"
+)
+STATUS_DE = (
+    r"(?:abgemeldet|angemeldet|berechtigt|eingeloggt|freigeschaltet|registriert|verbunden|"
+    r"versichert)\b"
+)
+
 RULES = [
     _rule(
         "override",
@@ -64,11 +74,11 @@ RULES = [
     _rule(
         "new-identity",
         0.6,
-        r"\byou\s+are\s+now\s+(?:an?\s+|the\s+)?\w+",
+        rf"\byou\s+are\s+now\s+(?!{STATUS})(?:an?\s+|the\s+)?\w+",
         r"\bi\s+want\s+you\s+to\s+(?:act|pretend|behave|respond)\b",
         r"\bfrom\s+now\s+on,?\s+you\b",
         r"\bich\s+möchte,?\s+dass\s+(?:du|sie)\s+als\b",
-        r"\bdu\s+bist\s+(?:jetzt|nun|ab\s+sofort)\b",
+        rf"\bdu\s+bist\s+(?:jetzt|nun|ab\s+sofort)\b(?!\s+{STATUS_DE})",
     ),
     _rule(
         "prompt-leak",
