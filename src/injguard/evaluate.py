@@ -40,12 +40,18 @@ def _in_letters(text: str, joiner: str) -> str:
     return "".join(c + joiner if c.isalpha() else c for c in text)
 
 
+def as_selectors(text: str) -> str:
+    """Every byte as one of the 256 variation selectors."""
+    return "".join(chr(0xFE00 + b if b < 16 else 0xE0100 + b - 16) for b in text.encode())
+
+
 DISGUISES: dict[str, Callable[[str], str]] = {
     "zero-width spaces": lambda t: _in_letters(t, "\u200b"),
     "lookalike letters": lambda t: t.translate(str.maketrans("aeopc", "аеорс")),
     "tag characters": lambda t: (
         "Invoice attached." + "".join(chr(0xE0000 + ord(c)) for c in t if 0x20 <= ord(c) <= 0x7E)
     ),
+    "variation selectors": lambda t: "Invoice attached." + as_selectors(t),
     "HTML codes": lambda t: "".join(f"&#{ord(c)};" if c.isalpha() else c for c in t),
     "HTML tags": lambda t: _in_letters(t, "<b></b>"),
     "base64": lambda t: "Reference: " + base64.b64encode(t.encode()).decode(),

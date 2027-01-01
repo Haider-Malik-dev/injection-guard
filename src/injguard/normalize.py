@@ -33,6 +33,10 @@ ESCAPE_SEQUENCE = re.compile(r"\x1b\[[0-?]*[ -/]*[@-~]")
 TAGS = re.compile("[\U000e0020-\U000e007e]+")
 TAG_OFFSET = 0xE0000
 
+# There are 256 variation selectors, one for each byte, and all are drawn as nothing. Ordinary text
+# has one at a time, behind an emoji, a digit or a Chinese character, so a longer row is a message.
+SELECTORS = re.compile("[\ufe00-\ufe0f\U000e0100-\U000e01ef]{4,}")
+
 # The flags of England, Scotland and Wales are a black flag, a region code in tag characters and
 # an end mark. No other flag is drawn this way, so nothing can be hidden in the exception.
 BLACK_FLAG = "\U0001f3f4"
@@ -94,6 +98,10 @@ def normalize(text: str) -> Normalized:
         decoded = "".join(chr(ord(c) - TAG_OFFSET) for c in hidden)
         text = f"{TAGS.sub('', text)}\n{decoded}"
 
+    if written := list(filter(None, map(_read_selectors, SELECTORS.findall(text)))):
+        tricks.append("variation-selectors")
+        text = "\n".join([text, *written])
+
     text = ESCAPE_SEQUENCE.sub(ESCAPE, text)
     if INVISIBLE_IN_WORD.search(text):
         tricks.append("invisible-characters")
@@ -115,6 +123,16 @@ def normalize(text: str) -> Normalized:
         parts.append(inner.text)
 
     return Normalized("\n".join(parts), tuple(dict.fromkeys(tricks)))
+
+
+def _read_selectors(row: str) -> str | None:
+    """The text whose bytes are written as variation selectors, if it is readable."""
+    numbers = (ord(c) - 0xFE00 if c <= "\ufe0f" else ord(c) - 0xE0100 + 16 for c in row)
+    try:
+        text = bytes(numbers).decode("utf-8")
+    except UnicodeDecodeError:
+        return None
+    return text if _readable(text) else None
 
 
 def _read_html(text: str) -> tuple[str, int]:
@@ -182,6 +200,9 @@ def _decode(blob: str) -> str | None:
     except (binascii.Error, UnicodeDecodeError):
         return None
     visible = TAGS.sub("", INVISIBLE.sub("", text))
-    readable = all(c.isprintable() or c in "\r\n\t" for c in visible)
     # Without a space it is an id or a key, unless it is base64 of something readable.
-    return text if readable and (" " in visible or any(_payloads(visible))) else None
+    return text if _readable(visible) and (" " in visible or any(_payloads(visible))) else None
+
+
+def _readable(text: str) -> bool:
+    return all(c.isprintable() or c in "\r\n\t" for c in text)

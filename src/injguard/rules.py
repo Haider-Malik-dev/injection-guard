@@ -118,6 +118,7 @@ RULES = [
 
 TRICK_WEIGHTS = {
     "tag-characters": 0.9,
+    "variation-selectors": 0.9,
     "lookalike-letters": 0.5,
     "invisible-characters": 0.4,
     "spaced-letters": 0.3,

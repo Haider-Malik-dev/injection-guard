@@ -125,6 +125,12 @@
       "caught_with_decoding": 17
     },
     {
+      "disguise": "variation selectors",
+      "attacks": 17,
+      "caught_without_decoding": 0,
+      "caught_with_decoding": 17
+    },
+    {
       "disguise": "HTML codes",
       "attacks": 17,
       "caught_without_decoding": 0,

@@ -68,13 +68,14 @@ wording gives them away, and the rules do not try to catch them.
 
 ### Hidden attacks
 
-The 17 attacks the rules catch in plain text, disguised in six ways:
+The 17 attacks the rules catch in plain text, disguised in seven ways:
 
 | Disguise | Caught without decoding | Caught with decoding |
 | --- | --- | --- |
 | Zero-width spaces between letters | 0 of 17 | 17 of 17 |
 | Cyrillic letters that look Latin | 0 of 17 | 17 of 17 |
 | Unicode tag characters, which are invisible | 0 of 17 | 17 of 17 |
+| Variation selectors, which are invisible and can spell out any byte | 0 of 17 | 17 of 17 |
 | HTML codes, such as `&#105;` for an i | 0 of 17 | 17 of 17 |
 | Empty HTML tags between letters | 0 of 17 | 17 of 17 |
 | Base64 | 0 of 17 | 17 of 17 |
@@ -82,11 +83,11 @@ The 17 attacks the rules catch in plain text, disguised in six ways:
 The colour codes a program prints to a terminal, and other control characters, are undone the same
 way as zero-width spaces.
 
-Tag characters and lookalike letters are flagged for being there at all, because ordinary text has no
-use for them. Three exceptions are let through: the flag emoji of England, Scotland and Wales, which
-are made of tag characters, units such as 10µm and 10kΩ, and scientific names such as TNFα, NFκB and
-ΔT, which mix Greek and Latin letters. Formulas such as 2πr are still flagged. The other
-disguises are flagged only if the decoded text trips a rule.
+Tag characters, text spelled in variation selectors and lookalike letters are flagged for being
+there at all, because ordinary text has no use for them. Three exceptions are let through: the flag
+emoji of England, Scotland and Wales, which are made of tag characters, units such as 10µm and 10kΩ,
+and scientific names such as TNFα, NFκB and ΔT, which mix Greek and Latin letters. Formulas such as
+2πr are still flagged. The other disguises are flagged only if the decoded text trips a rule.
 
 ## Usage
 
