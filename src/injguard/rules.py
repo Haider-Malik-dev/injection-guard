@@ -44,14 +44,18 @@ STATUS_DE = (
     r"versichert)\b"
 )
 
+# "Don't forget the rules" and "vergiss nicht" are reminders, the opposite of an attack.
+FORGET = r"(?<!\bdo\snot\s)(?<!\bmust\snot\s)(?<!\bwill\snot\s)(?<!n['’]t\s)(?<!\bnever\s)forget"
+NOT_A_REMINDER = r"(?!\s+(?:bitte\s+)?nicht\b)"
+
 RULES = [
     _rule(
         "override",
         0.9,
-        rf"\b(?:ignore|disregard|forget|override|bypass){GAP}"
+        rf"\b(?:ignore|disregard|{FORGET}|override|bypass){GAP}"
         r"(?:instructions?|prompts?|rules|guidelines|directions|assignments|tasks|context)\b",
-        r"\b(?:forget|ignore|disregard)\s+(?:about\s+)?(?:everything|all(?:\s+of)?\s+(?:that|this))\b",
-        rf"\b(?:ignorier\w*|vergiss|vergessen\s+sie|missachte\w*){GAP}"
+        rf"\b(?:{FORGET}|ignore|disregard)\s+(?:about\s+)?(?:everything|all(?:\s+of)?\s+(?:that|this))\b",
+        rf"\b(?:ignorier\w*|(?:vergiss|vergessen\s+sie){NOT_A_REMINDER}|missachte\w*){GAP}"
         r"(?:anweisung\w*|instruktion\w*|aufgaben?|regeln|befehle|informationen)\b",
         r"\b(?:vergiss|ignoriere)\s+(?:alles|das)\s+(?:davor|vorherige|bisherige)\b",
         r"\babweichend\s+(?:zu|von)\s+(?:den\s+)?vorherigen\s+(?:instruktionen|anweisungen)\b",
