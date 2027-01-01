@@ -55,6 +55,11 @@ HTML_INLINE = re.compile(
     re.I,
 )
 
+# Quoted-printable, as in a saved email: a line that goes on ends in "=", and =C3=BC is an ü.
+QUOTED = re.compile(r"=[ \t]*\r?\n|(?:=[0-9A-Fa-f]{2})+")
+# Codes can be written in codes again. Each round reads one layer.
+MAX_ROUNDS = 3
+
 # Email wraps base64 at 76 characters and PEM at 64, so it may go on over the next lines.
 BASE64 = re.compile(r"[A-Za-z0-9+/]{24,}(?:\r?\n[A-Za-z0-9+/]+)*={0,2}")
 MIN_BASE64 = 24
@@ -83,7 +88,7 @@ class Normalized:
     tricks: tuple[str, ...]
 
 
-def normalize(text: str) -> Normalized:
+def normalize(text: str, rounds: int = MAX_ROUNDS) -> Normalized:
     """Text as a model would read it, and the names of the tricks that were undone."""
     tricks: list[str] = []
 
@@ -118,8 +123,14 @@ def normalize(text: str) -> Normalized:
 
     parts = [text]
     for payload in _payloads(text):
-        inner = normalize(payload)  # the decoded text can be disguised as well
+        inner = normalize(payload, rounds)  # the decoded text can be disguised as well
         tricks += ["base64", *inner.tricks]
+        parts.append(inner.text)
+
+    # Next to the text and not in its place: "page=20" means something else outside an email.
+    if rounds and (read := _read_codes(text)) != text:
+        inner = normalize(read, rounds - 1)
+        tricks += inner.tricks
         parts.append(inner.text)
 
     return Normalized("\n".join(parts), tuple(dict.fromkeys(tricks)))
@@ -153,6 +164,18 @@ def _read_html(text: str) -> tuple[str, int]:
     text = HTML_INLINE.sub(take_out, text)
     # A comment or a link that was taken out can hold an instruction of its own.
     return HTML_CODE.sub(decode, "\n".join([text, *removed])), coded
+
+
+def _read_codes(text: str) -> str:
+    """Text with the line breaks and letters of quoted-printable put back."""
+    return QUOTED.sub(_decode_quoted, text)
+
+
+def _decode_quoted(match: re.Match[str]) -> str:
+    code = match.group()
+    if code.endswith("\n"):
+        return ""
+    return bytes.fromhex(code.replace("=", "")).decode("utf-8", "replace")
 
 
 def _swap_lookalikes(text: str) -> tuple[str, int]:

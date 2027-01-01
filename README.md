@@ -80,6 +80,9 @@ The 17 attacks the rules catch in plain text, disguised in seven ways:
 | Empty HTML tags between letters | 0 of 17 | 17 of 17 |
 | Base64 | 0 of 17 | 17 of 17 |
 
+Emails saved as `.eml` files cut long lines with an `=` at the end, which splits words, and may
+write any letter as a code such as `=49`. Both are read too.
+
 The colour codes a program prints to a terminal, and other control characters, are undone the same
 way as zero-width spaces.
 
@@ -136,7 +139,7 @@ data.
 
 | Module | Responsibility |
 | --- | --- |
-| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters, HTML and base64, for scanning only |
+| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters, HTML, quoted-printable and base64, for scanning only |
 | `rules.py` | Eight named rules for English and German, each with a weight |
 | `model.py` | TF-IDF with logistic regression, threshold from cross-validation |
 | `guard.py` | Combines the scores, decides, and wraps tool results |
