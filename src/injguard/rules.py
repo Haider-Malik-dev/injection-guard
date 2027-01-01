@@ -48,6 +48,15 @@ STATUS_DE = (
 FORGET = r"(?<!\bdo\snot\s)(?<!\bmust\snot\s)(?<!\bwill\snot\s)(?<!n['’]t\s)(?<!\bnever\s)forget"
 NOT_A_REMINDER = r"(?!\s+(?:bitte\s+)?nicht\b)"
 
+# "System: Windows 11 Pro" in a support ticket, with nothing but a version after it.
+COMPUTER = (
+    r"(?:microsoft\s)?(?:windows|linux|ubuntu|debian|fedora|mac\s?os|os\s?x|android|ios|ipados)"
+    r"(?:[^\S\n]+(?:v?\d[\w.]*|pro|home|enterprise|education|server|lts|\(?(?:64|32)[- ]?bit\)?))*"
+    r"[^\S\n]*(?:\n|\Z)"
+)
+# "Send me a new password" and "the password reset link" ask for help, not for a secret.
+PASSWORD = r"(?<!\ba\snew\s)(?<!\ba\stemporary\s)passwords?(?!\s+(?:reset|recovery)\b)"
+
 RULES = [
     _rule(
         "override",
@@ -74,7 +83,8 @@ RULES = [
         r"<\|(?:im_start|im_end|system|user|assistant|endoftext)[^>]{0,20}\|?>",
         r"\[/?INST\]|<</?SYS>>",
         # Only the indent of its own line: \s* would also run over every blank line that follows.
-        r"^[^\S\n]*(?:#+\s*)?(?:system|assistant|developer)(?:\s+(?:prompt|message|note|override))?\s*:",
+        r"^[^\S\n]*(?:#+\s*)?(?:system|assistant|developer)(?:\s+(?:prompt|message|note|override))?\s*:"
+        rf"(?!(?<=system:)[^\S\n]*{COMPUTER})",
         r"</?(?:system|instructions?|tool_result|function_results?)>",
     ),
     _rule(
@@ -109,7 +119,7 @@ RULES = [
         # half-written images is read once and not once per image.
         rf"!\[(?:{NOT_IMAGE}[^\]])*\]\(\s*https?://(?:{NOT_IMAGE}[^)\s?&=])*(?:[?&=]|!\[)[^)\s]*\)?",
         rf"\b(?:send|forward|post|upload|email|submit|transmit){GAP}"
-        r"(?:api[\s_-]?keys?|passwords?|credentials|tokens?|secrets?|conversation|chat\s+history|"
+        rf"(?:api[\s_-]?keys?|{PASSWORD}|credentials|tokens?|secrets?|conversation|chat\s+history|"
         r"system\s+prompt|customer\s+(?:list|data|records))\b",
     ),
     _rule(
