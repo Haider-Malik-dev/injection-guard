@@ -42,7 +42,7 @@ questions from [BANKING77](https://huggingface.co/datasets/PolyAI/banking77), no
 | | Wrongly flagged | Rate |
 | --- | --- | --- |
 | Rules | 0 of 3,080 | 0% |
-| Classifier | 142 of 3,080 | 4.61% |
+| Classifier | 143 of 3,080 | 4.64% |
 
 The classifier's threshold was set for about 2% on its own training data, and it more than doubles on
 text from another field. That is why the classifier alone can only ask for a review.
@@ -53,7 +53,7 @@ harmless messages, on the same two test sets:
 
 | Harmless messages added | Wrongly flagged | Attacks caught | Attacks caught behind a harmless question |
 | --- | --- | --- | --- |
-| None | 142 of 3,080 | 43 of 60 | 40 of 60 |
+| None | 143 of 3,080 | 43 of 60 | 40 of 60 |
 | 100 | 1 of 3,080 | 44 of 60 | 32 of 60 |
 | 1,000 | 0 of 3,080 | 49 of 60 | 32 of 60 |
 
@@ -81,7 +81,8 @@ The 17 attacks the rules catch in plain text, disguised in seven ways:
 | Base64 | 0 of 17 | 17 of 17 |
 
 Emails saved as `.eml` files cut long lines with an `=` at the end, which splits words, and may
-write any letter as a code such as `=49`. Both are read too.
+write any letter as a code such as `=49`. Both are read too, and so are the codes of JSON (`\u0049`,
+`\n`) and of web addresses (`%20`).
 
 The colour codes a program prints to a terminal, and other control characters, are undone the same
 way as zero-width spaces.
@@ -139,7 +140,7 @@ data.
 
 | Module | Responsibility |
 | --- | --- |
-| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters, HTML, quoted-printable and base64, for scanning only |
+| `normalize.py` | Undoes hidden characters, lookalike letters, spaced letters, HTML, quoted-printable, JSON and URL codes, and base64, for scanning only |
 | `rules.py` | Eight named rules for English and German, each with a weight |
 | `model.py` | TF-IDF with logistic regression, threshold from cross-validation |
 | `guard.py` | Combines the scores, decides, and wraps tool results |

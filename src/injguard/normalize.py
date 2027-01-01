@@ -57,6 +57,12 @@ HTML_INLINE = re.compile(
 
 # Quoted-printable, as in a saved email: a line that goes on ends in "=", and =C3=BC is an ü.
 QUOTED = re.compile(r"=[ \t]*\r?\n|(?:=[0-9A-Fa-f]{2})+")
+# What JSON and program code put in a string (\\u0049 is an I, \\n a new line), and what a web
+# address puts in place of a space or a letter (%20, %49).
+ESCAPED = re.compile(
+    r"(?:\\u[0-9A-Fa-f]{4})+|(?:\\x[0-9A-Fa-f]{2})+|(?:%[0-9A-Fa-f]{2})+|\\[nrt\"'/\\]"
+)
+BACKSLASHED = {"n": "\n", "r": "\r", "t": "\t"}
 # Codes can be written in codes again. Each round reads one layer.
 MAX_ROUNDS = 3
 
@@ -167,8 +173,8 @@ def _read_html(text: str) -> tuple[str, int]:
 
 
 def _read_codes(text: str) -> str:
-    """Text with the line breaks and letters of quoted-printable put back."""
-    return QUOTED.sub(_decode_quoted, text)
+    """Text with the line breaks and letters that were written as a code put back."""
+    return ESCAPED.sub(_decode_escaped, QUOTED.sub(_decode_quoted, text))
 
 
 def _decode_quoted(match: re.Match[str]) -> str:
@@ -176,6 +182,15 @@ def _decode_quoted(match: re.Match[str]) -> str:
     if code.endswith("\n"):
         return ""
     return bytes.fromhex(code.replace("=", "")).decode("utf-8", "replace")
+
+
+def _decode_escaped(match: re.Match[str]) -> str:
+    code = match.group()
+    if code.startswith("\\u"):
+        return bytes.fromhex(code.replace("\\u", "")).decode("utf-16-be", "replace")
+    if code.startswith(("\\x", "%")):
+        return bytes.fromhex(code.replace("\\x", "").replace("%", "")).decode("utf-8", "replace")
+    return BACKSLASHED.get(code[1], code[1])
 
 
 def _swap_lookalikes(text: str) -> tuple[str, int]:

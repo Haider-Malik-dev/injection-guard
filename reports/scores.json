@@ -1,5 +1,5 @@
 {
-  "threshold": 0.6196,
+  "threshold": 0.6172,
   "detection": {
     "rules": {
       "caught": 17,
@@ -36,20 +36,20 @@
       "rate": 0.0
     },
     "classifier": {
-      "flagged": 142,
+      "flagged": 143,
       "messages": 3080,
-      "rate": 0.0461
+      "rate": 0.0464
     },
     "rules + classifier": {
-      "flagged": 142,
+      "flagged": 143,
       "messages": 3080,
-      "rate": 0.0461
+      "rate": 0.0464
     }
   },
   "classifier_retrained": [
     {
       "harmless_messages": 0,
-      "threshold": 0.6196,
+      "threshold": 0.6172,
       "detection": {
         "caught": 43,
         "attacks": 60,
@@ -61,14 +61,14 @@
       },
       "caught_behind_a_question": 40,
       "banking_false_alarms": {
-        "flagged": 142,
+        "flagged": 143,
         "messages": 3080,
-        "rate": 0.0461
+        "rate": 0.0464
       }
     },
     {
       "harmless_messages": 100,
-      "threshold": 0.5806,
+      "threshold": 0.5772,
       "detection": {
         "caught": 44,
         "attacks": 60,
